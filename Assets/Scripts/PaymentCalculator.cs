@@ -6,35 +6,25 @@ public static class PaymentCalculator
     {
         var r = new PaymentReport();
 
-        // Tarefas feitas
-        r.cavitiesFixed = s.FilledCavitiesCount;
+        r.cavitiesBroken = s.CavitiesBrokenCount;
+        r.cavitiesFilled = s.CavitiesFilledCount;
         r.tartarCleaned = s.CleanedTartarCount;
 
-        // Tarefas esquecidas (Total - Feitas)
-        r.cavitiesMissed = Mathf.Max(0, s.CavityTotalCount - r.cavitiesFixed);
-        r.tartarMissed = Mathf.Max(0, s.TartarTotalCount - r.tartarCleaned);
-
-        // Erros
-        r.tongueDamaged = s.TongueDamageCount;
-        r.gumDamaged = s.GumDamageCount;
-        r.excessMassa = s.ExcessMassaCount;
+        r.teethBroken = s.TeethBroken;
         r.tartarBroken = s.TartarBrokenCount;
+        r.excessMassa = s.ExcessMassaCount;
+        r.tongueHits = s.TongueDamageCount;
+        r.gumHits = s.GumDamageCount;
 
-        int unrepaired = 0;
-        foreach (var kv in s.OriginalRegion)
-            if (kv.Value == VoxelRegion.Tooth) unrepaired++;
-        r.unrepairedTeeth = unrepaired;
+        r.valCavityBroken = d.rewardBreakCavity;
+        r.valCavityFilled = d.rewardPlaceMassa;
+        r.valTartarClean = d.rewardCleanTartar;
 
-        // Valores
-        r.valCavity = d.valueCavity;
-        r.valTartar = d.valueTartar;
-        r.penCavityMissed = d.penaltyMissedCavity;
-        r.penTartarMissed = d.penaltyMissedTartar;
-        r.penTongue = d.pTongue;
-        r.penGum = d.pGum;
-        r.penExcessMassa = d.pExcessMassa;
-        r.penTartarBroken = d.pTartarBroken;
-        r.penUnrepairedTooth = d.pUnrepairedTooth;
+        r.penTeethBroken = d.penaltyBreakTooth;
+        r.penTartarBroken = d.penaltyBreakTartar;
+        r.penWrongMassa = d.penaltyWrongMassa;
+        r.penTongue = d.penaltyTongueHit;
+        r.penGum = d.penaltyGumHit;
 
         return r;
     }

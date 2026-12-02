@@ -225,9 +225,5 @@ public class VoxelChunk : MonoBehaviour
 
         // O collider agora é global (VoxelWorld). Aqui só cuidamos do visual.
         // A linha abaixo é um no-op se mc == null (nosso caso atual).
-        if (mc != null)
-        {
-            mc.sharedMesh = (verts.Count == 0) ? null : mesh;
-        }
     }
 }

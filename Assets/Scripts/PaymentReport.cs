@@ -3,34 +3,37 @@ using UnityEngine;
 [System.Serializable]
 public class PaymentReport
 {
-    // Quantidades
-    public int cavitiesFixed;
-    public int cavitiesMissed;
+    // Recompensas
+    public int cavitiesBroken;
+    public int cavitiesFilled;
     public int tartarCleaned;
-    public int tartarMissed;
-    public int tongueDamaged;
-    public int gumDamaged;
-    public int excessMassa;
-    public int tartarBroken;
-    public int unrepairedTeeth;
+    public float valCavityBroken;
+    public float valCavityFilled;
+    public float valTartarClean;
 
-    // Valores Unitários
-    public float valCavity;
-    public float valTartar;
-    public float penCavityMissed;
-    public float penTartarMissed;
+    // Penalidades
+    public int teethBroken;
+    public int tartarBroken;
+    public int excessMassa;
+    public int tongueHits;
+    public int gumHits;
+    public float penTeethBroken;
+    public float penTartarBroken;
+    public float penWrongMassa;
     public float penTongue;
     public float penGum;
-    public float penExcessMassa;
-    public float penTartarBroken;
-    public float penUnrepairedTooth;
 
-    public float TotalReward => (cavitiesFixed * valCavity) + (tartarCleaned * valTartar);
+    public float TotalReward =>
+        cavitiesBroken * valCavityBroken +
+        cavitiesFilled * valCavityFilled +
+        tartarCleaned * valTartarClean;
 
-    public float TotalPenalty => (cavitiesMissed * penCavityMissed) + (tartarMissed * penTartarMissed) +
-                                 (tongueDamaged * penTongue) + (gumDamaged * penGum) +
-                                 (excessMassa * penExcessMassa) + (tartarBroken * penTartarBroken) +
-                                 (unrepairedTeeth * penUnrepairedTooth);
+    public float TotalPenalty =>
+        teethBroken * penTeethBroken +
+        tartarBroken * penTartarBroken +
+        excessMassa * penWrongMassa +
+        tongueHits * penTongue +
+        gumHits * penGum;
 
     public float FinalPayment => TotalReward - TotalPenalty;
 }

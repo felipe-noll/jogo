@@ -40,30 +40,13 @@ public class ReportManager : MonoBehaviour
         }
 
         PaymentReport r = GameSessionData.LastReport;
-        if (r == null) return;
+        if (r == null)
+        {
+            Debug.LogWarning("[ReportManager] Nenhum relatório encontrado!");
+            return;
+        }
 
-        // (Mantenha a montagem do texto igual ao código anterior)
-        string rewards = "";
-        if (r.tartarCleaned > 0) rewards += $"Tártaros limpos:     {r.tartarCleaned} x R$ {r.valTartar:F2} = +R$ {(r.tartarCleaned * r.valTartar):F2}\n";
-        if (r.cavitiesFixed > 0) rewards += $"Cáries consertadas:  {r.cavitiesFixed} x R$ {r.valCavity:F2} = +R$ {(r.cavitiesFixed * r.valCavity):F2}\n";
-        if (string.IsNullOrEmpty(rewards)) rewards = "(Nenhuma tarefa concluída)\n";
-
-        string penalties = "";
-        if (r.tartarMissed > 0) penalties += $"Tártaros esquecidos: {r.tartarMissed} x R$ {r.penTartarMissed:F2} = -R$ {(r.tartarMissed * r.penTartarMissed):F2}\n";
-        if (r.cavitiesMissed > 0) penalties += $"Cáries esquecidas:   {r.cavitiesMissed} x R$ {r.penCavityMissed:F2} = -R$ {(r.cavitiesMissed * r.penCavityMissed):F2}\n";
-        if (r.tongueDamaged > 0) penalties += $"Língua perfurada:    {r.tongueDamaged} x R$ {r.penTongue:F2} = -R$ {(r.tongueDamaged * r.penTongue):F2}\n";
-        if (r.gumDamaged > 0) penalties += $"Gengiva perfurada:   {r.gumDamaged} x R$ {r.penGum:F2} = -R$ {(r.gumDamaged * r.penGum):F2}\n";
-        if (r.excessMassa > 0) penalties += $"Massa em excesso:    {r.excessMassa} x R$ {r.penExcessMassa:F2} = -R$ {(r.excessMassa * r.penExcessMassa):F2}\n";
-        if (r.tartarBroken > 0) penalties += $"Tártaro brocado:     {r.tartarBroken} x R$ {r.penTartarBroken:F2} = -R$ {(r.tartarBroken * r.penTartarBroken):F2}\n";
-        if (r.unrepairedTeeth > 0) penalties += $"Dentes abertos:      {r.unrepairedTeeth} x R$ {r.penUnrepairedTooth:F2} = -R$ {(r.unrepairedTeeth * r.penUnrepairedTooth):F2}\n";
-        if (string.IsNullOrEmpty(penalties)) penalties = "(Nenhum erro cometido)\n";
-
-        string fullText =
-            $"--- RELATÓRIO DE ATENDIMENTO ---\n\n" +
-            $"<b>RECOMPENSAS:</b>\n{rewards}\n" +
-            $"<b>PENALIDADES:</b>\n{penalties}\n" +
-            $"--------------------------------\n" +
-            $"<b>PAGAMENTO DA FASE: R$ {r.FinalPayment:F2}</b>";
+        string fullText = BuildReportText(r);
 
         resultText.text = fullText;
         resultText.ForceMeshUpdate();
@@ -71,6 +54,40 @@ public class ReportManager : MonoBehaviour
         resultText.maxVisibleCharacters = 0;
 
         StartCoroutine(TypewriterCoroutine(totalVisibleCharacters));
+    }
+
+    string BuildReportText(PaymentReport r)
+    {
+        // --- RECOMPENSAS ---
+        string rewards = "";
+        if (r.tartarCleaned > 0)
+            rewards += $"Tártaros limpos:      {r.tartarCleaned} x R$ {r.valTartarClean:F2} = +R$ {(r.tartarCleaned * r.valTartarClean):F2}\n";
+        if (r.cavitiesBroken > 0)
+            rewards += $"Cáries brocadas:      {r.cavitiesBroken} x R$ {r.valCavityBroken:F2} = +R$ {(r.cavitiesBroken * r.valCavityBroken):F2}\n";
+        if (r.cavitiesFilled > 0)
+            rewards += $"Cáries preenchidas:   {r.cavitiesFilled} x R$ {r.valCavityFilled:F2} = +R$ {(r.cavitiesFilled * r.valCavityFilled):F2}\n";
+        if (string.IsNullOrEmpty(rewards)) rewards = "(Nenhuma recompensa)\n";
+
+        // --- PENALIDADES ---
+        string penalties = "";
+        if (r.teethBroken > 0)
+            penalties += $"Dentes danificados:   {r.teethBroken} x R$ {r.penTeethBroken:F2} = -R$ {(r.teethBroken * r.penTeethBroken):F2}\n";
+        if (r.tartarBroken > 0)
+            penalties += $"Tártaro brocado:      {r.tartarBroken} x R$ {r.penTartarBroken:F2} = -R$ {(r.tartarBroken * r.penTartarBroken):F2}\n";
+        if (r.excessMassa > 0)
+            penalties += $"Massa em excesso:     {r.excessMassa} x R$ {r.penWrongMassa:F2} = -R$ {(r.excessMassa * r.penWrongMassa):F2}\n";
+        if (r.tongueHits > 0)
+            penalties += $"Língua perfurada:     {r.tongueHits} x R$ {r.penTongue:F2} = -R$ {(r.tongueHits * r.penTongue):F2}\n";
+        if (r.gumHits > 0)
+            penalties += $"Gengiva perfurada:    {r.gumHits} x R$ {r.penGum:F2} = -R$ {(r.gumHits * r.penGum):F2}\n";
+        if (string.IsNullOrEmpty(penalties)) penalties = "(Nenhuma penalidade)\n";
+
+        return
+            $"--- RELATÓRIO DE ATENDIMENTO ---\n\n" +
+            $"<b>RECOMPENSAS:</b>\n{rewards}\n" +
+            $"<b>PENALIDADES:</b>\n{penalties}\n" +
+            $"--------------------------------\n" +
+            $"<b>PAGAMENTO DA FASE: R$ {r.FinalPayment:F2}</b>";
     }
 
     void Update()
@@ -104,17 +121,17 @@ public class ReportManager : MonoBehaviour
     {
         float currentMoney = 0f;
         float targetMoney = GameSessionData.PlayerMoney;
-        if (moneyText != null)
+
+        if (moneyText == null) yield break;
+
+        while (currentMoney < targetMoney)
         {
-            while (currentMoney < targetMoney)
-            {
-                currentMoney += moneyCountSpeed * Time.deltaTime;
-                if (currentMoney > targetMoney) currentMoney = targetMoney;
-                moneyText.text = $"Dinheiro Total: R$ {currentMoney:F2}";
-                yield return null;
-            }
-            moneyText.text = $"Dinheiro Total: R$ {targetMoney:F2}";
+            currentMoney += moneyCountSpeed * Time.deltaTime;
+            if (currentMoney > targetMoney) currentMoney = targetMoney;
+            moneyText.text = $"Dinheiro Total: R$ {currentMoney:F2}";
+            yield return null;
         }
+        moneyText.text = $"Dinheiro Total: R$ {targetMoney:F2}";
     }
 
     private IEnumerator FadeIn()
@@ -133,7 +150,6 @@ public class ReportManager : MonoBehaviour
         fadeImage.gameObject.SetActive(false);
     }
 
-    // --- BOTÃO DE IR PARA A LOJA ---
     public void BotaoIrParaLoja()
     {
         StartCoroutine(FadeOutAndLoad(shopSceneName));

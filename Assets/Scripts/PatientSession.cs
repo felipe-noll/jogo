@@ -11,6 +11,8 @@ public class PatientSession : MonoBehaviour
     private Dictionary<Vector3Int, VoxelRegion> originalRegion = new();
     private HashSet<Vector3Int> filledCavities = new();
     private HashSet<Vector3Int> cleanedTartar = new();
+    private HashSet<Vector3Int> cavityRewarded = new();
+    private HashSet<Vector3Int> massaRewarded = new();
 
     private int tongueDamage;
     private int gumDamage;
@@ -20,6 +22,7 @@ public class PatientSession : MonoBehaviour
     private int tartarTotal;
     private int cavityTotal;
 
+    private int teethBroken;
     public bool SessionEnded { get; private set; }
 
     // --- Propriedades públicas lidas pelo PaymentCalculator ---
@@ -31,6 +34,9 @@ public class PatientSession : MonoBehaviour
     public int GumDamageCount => gumDamage;
     public int ExcessMassaCount => excessMassa;
     public int TartarBrokenCount => tartarBroken;
+    public int TeethBroken => teethBroken;
+    public int CavitiesBrokenCount => cavityRewarded.Count;
+    public int CavitiesFilledCount => massaRewarded.Count;
     public IReadOnlyDictionary<Vector3Int, VoxelRegion> OriginalRegion => originalRegion;
 
     void Start()
@@ -67,21 +73,39 @@ public class PatientSession : MonoBehaviour
     {
         if (SessionEnded) return;
         var r = world.Regions.Get(pos);
+        Vector3 center = WorldCenter(pos);
 
         switch (r)
         {
             case VoxelRegion.Tooth:
+                AddMoney(-levelData.penaltyBreakTooth, center);
+                teethBroken++;
+                if (needsRepair.Add(pos)) originalRegion[pos] = r;
+                break;
+
             case VoxelRegion.Cavity:
+                if (cavityRewarded.Add(pos))
+                    AddMoney(levelData.rewardBreakCavity, center);
+                if (needsRepair.Add(pos)) originalRegion[pos] = r;
+                filledCavities.Remove(pos);
+                break;
+
             case VoxelRegion.Tongue:
+                AddMoney(-levelData.penaltyTongueHit, center);
+                ScreenEffects.Instance?.OnPlayerHurt();
+                tongueDamage++;
+                if (needsRepair.Add(pos)) originalRegion[pos] = r;
+                break;
+
             case VoxelRegion.Gum:
-                if (needsRepair.Add(pos))
-                    originalRegion[pos] = r;
-                if (r == VoxelRegion.Cavity) filledCavities.Remove(pos);
-                if (r == VoxelRegion.Tongue) tongueDamage++;
-                if (r == VoxelRegion.Gum) gumDamage++;
+                AddMoney(-levelData.penaltyGumHit, center);
+                ScreenEffects.Instance?.OnPlayerHurt();
+                gumDamage++;
+                if (needsRepair.Add(pos)) originalRegion[pos] = r;
                 break;
 
             case VoxelRegion.Tartar:
+                AddMoney(-levelData.penaltyBreakTartar, center);
                 cleanedTartar.Remove(pos);
                 tartarBroken++;
                 break;
@@ -91,6 +115,7 @@ public class PatientSession : MonoBehaviour
     void HandlePlace(Vector3Int pos, byte _)
     {
         if (SessionEnded) return;
+        Vector3 center = WorldCenter(pos);
 
         if (needsRepair.Contains(pos))
         {
@@ -99,11 +124,16 @@ public class PatientSession : MonoBehaviour
             originalRegion.Remove(pos);
 
             if (original == VoxelRegion.Cavity)
+            {
                 filledCavities.Add(pos);
+                if (massaRewarded.Add(pos))
+                    AddMoney(levelData.rewardPlaceMassa, center);
+            }
         }
         else
         {
             excessMassa++;
+            AddMoney(-levelData.penaltyWrongMassa, center);
         }
     }
 
@@ -111,7 +141,24 @@ public class PatientSession : MonoBehaviour
     {
         if (SessionEnded) return;
         if (world.Regions.Get(pos) == VoxelRegion.Tartar)
-            cleanedTartar.Add(pos);
+        {
+            if (cleanedTartar.Add(pos))
+                AddMoney(levelData.rewardCleanTartar, WorldCenter(pos));
+        }
+    }
+
+    Vector3 WorldCenter(Vector3Int pos) => world.transform.TransformPoint(
+        new Vector3(pos.x + 0.5f, pos.y + 0.5f, pos.z + 0.5f) * world.BlockSize);
+
+    void AddMoney(float amount, Vector3 worldPos)
+    {
+        GameSessionData.AddMoney(amount);
+        if (FloatingTextManager.Instance == null) return;
+
+        string sign = amount >= 0 ? "+" : "-";
+        string txt = $"{sign}{Mathf.Abs(amount):F0}$";
+        Color color = amount >= 0 ? new Color(0.3f, 1f, 0.3f) : new Color(1f, 0.3f, 0.3f);
+        FloatingTextManager.Instance.Show(txt, color, worldPos + Vector3.up * 0.02f);
     }
 
     public void FinishAndShowReport(System.Action<PaymentReport> onReport)

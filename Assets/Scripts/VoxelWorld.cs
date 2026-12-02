@@ -235,7 +235,7 @@ public class VoxelWorld : MonoBehaviour
         float diffTotal = Mathf.Abs(blended.r - cClean.r) + Mathf.Abs(blended.g - cClean.g) + Mathf.Abs(blended.b - cClean.b);
         if (diffTotal < 0.05f) blended = cClean;
 
-        byte newIndex = GetOrAddColorIndex(blended);
+        byte newIndex = GetOrAddColorIndex(blended, voxel);
         if (newIndex == voxel) return false;
 
         SetVoxel(x, y, z, newIndex);
@@ -274,17 +274,16 @@ public class VoxelWorld : MonoBehaviour
     /// Procura uma cor na paleta. Se não existir, tenta adicionar no primeiro índice livre.
     /// Se a paleta estiver cheia (256 cores), reutiliza o índice 1.
     /// </summary>
-    private byte GetOrAddColorIndex(Color32 targetColor)
+    private byte GetOrAddColorIndex(Color32 targetColor, byte currentIndex = 0)
     {
-        // 1. Verifica se a cor já existe na paleta
+        // 1. Cor exata já existe?
         for (int i = 1; i < palette.Length; i++)
         {
             if (palette[i].r == targetColor.r && palette[i].g == targetColor.g && palette[i].b == targetColor.b)
                 return (byte)i;
         }
 
-        // 2. Se não existir, encontra o primeiro índice "livre"
-        // (O VoxLoader preenche o resto da paleta com branco puro 255,255,255)
+        // 2. Adiciona em índice livre (se houver)
         if (nextFreeColorIndex == -1)
         {
             for (int i = 1; i < palette.Length; i++)
@@ -295,25 +294,31 @@ public class VoxelWorld : MonoBehaviour
                     break;
                 }
             }
-
-            // Se não achou branco, a paleta inteira está cheia.
             if (nextFreeColorIndex == -1) nextFreeColorIndex = palette.Length;
         }
 
-        // 3. Se a paleta encheu, avisa e retorna o índice 1
-        if (nextFreeColorIndex >= palette.Length)
+        if (nextFreeColorIndex < palette.Length)
         {
-            Debug.LogWarning("Paleta cheia! Reutilizando cor.");
-            return 1;
+            palette[nextFreeColorIndex] = targetColor;
+            nextFreeColorIndex++;
+            return (byte)(nextFreeColorIndex - 1);
         }
 
-        // 4. Adiciona a cor na posição livre
-        palette[nextFreeColorIndex] = targetColor;
-        nextFreeColorIndex++;
-
-        return (byte)(nextFreeColorIndex - 1);
+        // 3. Paleta cheia: retorna a cor MAIS PRÓXIMA que seja DIFERENTE da atual
+        // Isso garante que o voxel mude de cor, mesmo sem espaço para novas cores.
+        byte best = (currentIndex == 1) ? (byte)2 : (byte)1;
+        float bestDist = float.MaxValue;
+        for (int i = 1; i < palette.Length; i++)
+        {
+            if (i == currentIndex) continue;
+            float dr = palette[i].r - targetColor.r;
+            float dg = palette[i].g - targetColor.g;
+            float db = palette[i].b - targetColor.b;
+            float d = dr * dr + dg * dg + db * db;
+            if (d < bestDist) { bestDist = d; best = (byte)i; }
+        }
+        return best;
     }
-
     /// <summary>
     /// Retorna as coordenadas do grid do voxel atingido.
     /// </summary>

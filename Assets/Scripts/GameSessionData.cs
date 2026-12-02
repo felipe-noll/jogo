@@ -15,7 +15,8 @@ public static class GameSessionData
     public static void ProcessPayment(PaymentReport report)
     {
         LastReport = report;
-        PlayerMoney += report.FinalPayment;
+        // NÃO soma PlayerMoney aqui — o dinheiro já foi somado em tempo real
+        // durante a fase via AddMoney(). Aqui só guardamos o report para exibir.
     }
     public static void ResetData()
     {
@@ -29,5 +30,9 @@ public static class GameSessionData
         IsInCavity = false;
 
         Debug.Log("Dados do jogo resetados (Novo Jogo).");
+    }
+    public static void AddMoney(float amount)
+    {
+        PlayerMoney += amount;
     }
 }

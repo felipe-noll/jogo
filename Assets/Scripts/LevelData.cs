@@ -20,4 +20,15 @@ public class LevelData : ScriptableObject
     public float pUnrepairedTooth = 1f;
     public float pExcessMassa = 2f;
     public float pTartarBroken = 1.5f;
+    [Header("Recompensas por ação")]
+    public float rewardBreakCavity = 20f;
+    public float rewardCleanTartar = 5f;
+    public float rewardPlaceMassa = 10f;
+
+    [Header("Penalidades por ação")]
+    public float penaltyBreakTooth = 5f;
+    public float penaltyBreakTartar = 5f;
+    public float penaltyWrongMassa = 5f;
+    public float penaltyTongueHit = 30f;
+    public float penaltyGumHit = 25f;
 }
